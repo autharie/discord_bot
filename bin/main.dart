@@ -47,21 +47,21 @@ final class AdapterProvider extends Provider {
   AdapterProvider(Client client) {
     final autharie = HttpAutharie(
       _http,
-      baseUrl: Uri.parse(_read(BotEnvironment.apiUrl)),
+      baseUrl: Uri.parse(env.get<String>(BotEnvironment.apiUrl)),
       token: ServiceToken(
         _http,
-        url: Uri.parse(_read(BotEnvironment.tokenUrl)),
-        clientId: _read(BotEnvironment.clientId),
-        clientSecret: _read(BotEnvironment.clientSecret),
+        url: Uri.parse(env.get<String>(BotEnvironment.tokenUrl)),
+        clientId: env.get<String>(BotEnvironment.clientId),
+        clientSecret: env.get<String>(BotEnvironment.clientSecret),
       ),
     );
     final places = DiscordPlaces(
-      guildId: _read(BotEnvironment.guildId),
-      alertsChannelId: _read(BotEnvironment.alertsChannelId),
-      incidentsChannelId: _read(BotEnvironment.incidentsChannelId),
-      onCallChannelId: _read(BotEnvironment.onCallChannelId),
-      onCallRoleId: _read(BotEnvironment.onCallRoleId),
-      escalationRoleId: _read(BotEnvironment.escalationRoleId),
+      guildId: env.get<String>(BotEnvironment.guildId),
+      alertsChannelId: env.get<String>(BotEnvironment.alertsChannelId),
+      incidentsChannelId: env.get<String>(BotEnvironment.incidentsChannelId),
+      onCallChannelId: env.get<String>(BotEnvironment.onCallChannelId),
+      onCallRoleId: env.get<String>(BotEnvironment.onCallRoleId),
+      escalationRoleId: env.get<String>(BotEnvironment.escalationRoleId),
     );
     final discord = ioc.resolve<DataStoreContract>();
     final messages = DiscordMessages(discord, places.guildId);
@@ -88,6 +88,4 @@ final class AdapterProvider extends Provider {
     _feed.stop();
     _http.close();
   }
-
-  static String _read(String name) => env.get<String>(name);
 }
