@@ -1,4 +1,4 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/domain/actor.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/incident.dart';
@@ -6,7 +6,7 @@ import 'package:discord_bot/domain/offered_action.dart';
 import 'package:discord_bot/domain/schedule.dart';
 import 'package:discord_bot/domain/signal.dart';
 
-final class FakeAutharieApi implements AutharieApi {
+final class FakeAutharie implements AutharieContract {
   final List<AutharieEvent> feed = [];
   final List<int> confirmed = [];
   final List<Object> feedFailures = [];

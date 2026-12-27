@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:http/http.dart' as http;
 
 final class ServiceToken {

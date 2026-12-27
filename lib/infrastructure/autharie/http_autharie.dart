@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/domain/actor.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/offered_action.dart';
 import 'package:discord_bot/domain/schedule.dart';
 import 'package:discord_bot/domain/signal.dart';
-import 'package:discord_bot/infrastructure/autharie_json.dart';
-import 'package:discord_bot/infrastructure/service_token.dart';
+import 'package:discord_bot/infrastructure/autharie/autharie_json.dart';
+import 'package:discord_bot/infrastructure/autharie/service_token.dart';
 import 'package:http/http.dart' as http;
 
-final class HttpAutharieApi implements AutharieApi {
+final class HttpAutharie implements AutharieContract {
   static const _feedWait = Duration(seconds: 25);
   static const _pageSize = '100';
   static final _callablePath = RegExp(r'^/platform(/[A-Za-z0-9_-]+)+$');
@@ -22,7 +22,7 @@ final class HttpAutharieApi implements AutharieApi {
   final ServiceToken _token;
   final Duration _patience;
 
-  HttpAutharieApi(
+  HttpAutharie(
     this._client, {
     required Uri baseUrl,
     required ServiceToken token,

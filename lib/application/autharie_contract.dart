@@ -34,7 +34,7 @@ final class Unavailable extends AutharieFailure {
   String toString() => 'Unavailable: $message';
 }
 
-abstract interface class AutharieApi {
+abstract interface class AutharieContract {
   Future<int> cursor();
 
   Future<List<AutharieEvent>> events({required int after});

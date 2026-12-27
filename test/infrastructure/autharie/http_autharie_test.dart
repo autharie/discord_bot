@@ -1,20 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/domain/actor.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/offered_action.dart';
 import 'package:discord_bot/domain/schedule.dart';
 import 'package:discord_bot/domain/subject.dart';
-import 'package:discord_bot/infrastructure/http_autharie_api.dart';
-import 'package:discord_bot/infrastructure/service_token.dart';
+import 'package:discord_bot/infrastructure/autharie/http_autharie.dart';
+import 'package:discord_bot/infrastructure/autharie/service_token.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
-import '../support/payloads.dart';
+import '../../support/payloads.dart';
 
 const actor = Actor('501');
 const actingFor = 'x-autharie-acting-for';
@@ -26,7 +26,7 @@ void main() {
   late List<http.Request> requests;
   late FutureOr<http.Response> Function(http.Request request) answer;
   late int tokens;
-  late HttpAutharieApi api;
+  late HttpAutharie autharie;
 
   setUp(() {
     requests = [];
@@ -40,7 +40,7 @@ void main() {
       requests.add(request);
       return answer(request);
     });
-    api = HttpAutharieApi(
+    autharie = HttpAutharie(
       client,
       baseUrl: Uri.parse('https://api.test/v1'),
       token: ServiceToken(
@@ -59,7 +59,7 @@ void main() {
     test('sends the service token and no actor on a read', () async {
       answer = (_) => json({'sequence': 12});
 
-      expect(await api.cursor(), 12);
+      expect(await autharie.cursor(), 12);
 
       expect(
         requests.single.url.toString(),
@@ -74,21 +74,21 @@ void main() {
           ? json({'code': 'E_AUTHENTICATION_FAILED'}, 401)
           : json({'sequence': 12});
 
-      expect(await api.cursor(), 12);
+      expect(await autharie.cursor(), 12);
       expect(requests, hasLength(2));
     });
 
     test('is unavailable when the new token is refused too', () async {
       answer = (_) => json({'code': 'E_AUTHENTICATION_FAILED'}, 401);
 
-      await expectLater(api.cursor(), throwsA(isA<Unavailable>()));
+      await expectLater(autharie.cursor(), throwsA(isA<Unavailable>()));
       expect(requests, hasLength(2));
     });
   });
 
   group('operator writes', () {
     test('name the person who clicked', tags: 'spec-oncall-3', () async {
-      await api.perform(
+      await autharie.perform(
         actor,
         const ActionCall('POST', '/platform/incidents/i1/take'),
         {'a': 'b'},
@@ -110,7 +110,10 @@ void main() {
       ActionCall('POST', '/platform/%2e%2e/internal'),
     ]) {
       test('never call ${call.method} ${call.path}', () async {
-        await expectLater(api.perform(actor, call), throwsA(isA<Refused>()));
+        await expectLater(
+          autharie.perform(actor, call),
+          throwsA(isA<Refused>()),
+        );
         expect(requests, isEmpty);
       });
     }
@@ -118,7 +121,7 @@ void main() {
     test('open an incident with its subject', () async {
       answer = (_) => json(incidentView(), 201);
 
-      final incident = await api.openIncident(
+      final incident = await autharie.openIncident(
         actor,
         const NewIncident(
           title: 'Data plane muet',
@@ -139,7 +142,7 @@ void main() {
     });
 
     test('add a note with its author and date', () async {
-      await api.addNote(
+      await autharie.addNote(
         actor,
         'i1',
         'vu',
@@ -154,7 +157,11 @@ void main() {
     });
 
     test('publish a post-mortem', () async {
-      await api.publishPostmortem(actor, 'i1', Uri.parse('https://doc.test/1'));
+      await autharie.publishPostmortem(
+        actor,
+        'i1',
+        Uri.parse('https://doc.test/1'),
+      );
 
       expect(
         requests.single.url.path,
@@ -164,7 +171,7 @@ void main() {
     });
 
     test('replace a shift', () async {
-      await api.replace(
+      await autharie.replace(
         actor,
         Replacement(
           role: OnCallRole.primary,
@@ -184,7 +191,7 @@ void main() {
     });
 
     test('request a swap', () async {
-      await api.requestSwap(
+      await autharie.requestSwap(
         actor,
         SwapRequest(
           role: OnCallRole.secondary,
@@ -204,7 +211,7 @@ void main() {
     test('unlink the account of the person', () async {
       answer = (_) => http.Response('', 204);
 
-      await api.removeAccountLink(actor);
+      await autharie.removeAccountLink(actor);
 
       expect(requests.single.method, 'DELETE');
       expect(requests.single.url.path, '/v1/platform/oncall/links/discord/501');
@@ -216,7 +223,7 @@ void main() {
     test('link an incident without an actor', () async {
       answer = (_) => http.Response('', 204);
 
-      await api.linkIncident(
+      await autharie.linkIncident(
         'i1',
         const DiscordLink(channelId: '1', messageId: '2', threadId: '3'),
       );
@@ -240,7 +247,7 @@ void main() {
         'expires_at': '2026-12-20T14:10:00Z',
       });
 
-      final link = await api.startAccountLink(actor);
+      final link = await autharie.startAccountLink(actor);
 
       expect(link.url.host, 'console.test');
       expect(requests.single.headers, isNot(contains(actingFor)));
@@ -248,7 +255,7 @@ void main() {
     });
 
     test('confirm a sequence', () async {
-      await api.confirm(9);
+      await autharie.confirm(9);
 
       expect(requests.single.url.path, '/v1/platform/oncall/events/ack');
       expect(sentBody(), {'sequence': 9});
@@ -264,7 +271,10 @@ void main() {
       }, 403);
 
       await expectLater(
-        api.perform(actor, const ActionCall('POST', '/platform/incidents/i1')),
+        autharie.perform(
+          actor,
+          const ActionCall('POST', '/platform/incidents/i1'),
+        ),
         throwsA(isA<NotLinked>()),
       );
     });
@@ -280,7 +290,7 @@ void main() {
         }, 409);
 
         await expectLater(
-          api.perform(actor, const ActionCall('POST', '/platform/x')),
+          autharie.perform(actor, const ActionCall('POST', '/platform/x')),
           throwsA(
             isA<Refused>().having(
               (refusal) => refusal.message,
@@ -295,39 +305,39 @@ void main() {
     test('a refusal without a readable body is still a refusal', () async {
       answer = (_) => http.Response('<html>', 404);
 
-      await expectLater(api.incident('i1'), throwsA(isA<Refused>()));
+      await expectLater(autharie.incident('i1'), throwsA(isA<Refused>()));
     });
 
     for (final status in [429, 500, 503]) {
       test('$status is an outage', () async {
         answer = (_) => http.Response('', status);
 
-        await expectLater(api.cursor(), throwsA(isA<Unavailable>()));
+        await expectLater(autharie.cursor(), throwsA(isA<Unavailable>()));
       });
     }
 
     test('a broken connection is an outage', () async {
       answer = (_) => throw http.ClientException('reset');
 
-      await expectLater(api.cursor(), throwsA(isA<Unavailable>()));
+      await expectLater(autharie.cursor(), throwsA(isA<Unavailable>()));
     });
 
     test('silence is an outage', () async {
       answer = (_) => Completer<http.Response>().future;
 
-      await expectLater(api.cursor(), throwsA(isA<Unavailable>()));
+      await expectLater(autharie.cursor(), throwsA(isA<Unavailable>()));
     });
 
     test('an answer of an unknown shape does not block the feed', () async {
       answer = (_) => json({'incident': 'broken'});
 
-      await expectLater(api.incident('i1'), throwsA(isA<Refused>()));
+      await expectLater(autharie.incident('i1'), throwsA(isA<Refused>()));
     });
 
     test('an unreadable answer is an outage', () async {
       answer = (_) => http.Response('<html>', 200);
 
-      await expectLater(api.cursor(), throwsA(isA<Unavailable>()));
+      await expectLater(autharie.cursor(), throwsA(isA<Unavailable>()));
     });
   });
 
@@ -342,7 +352,7 @@ void main() {
         'timeline': [timelineEntry()],
       });
 
-      final detail = await api.incident('i1');
+      final detail = await autharie.incident('i1');
 
       expect(detail.incident.title, 'Data plane muet');
       expect(detail.incident.severity, Severity.sev2);
@@ -362,10 +372,10 @@ void main() {
         'data': [incidentView()],
       });
 
-      expect(await api.incidents(openOnly: true), hasLength(1));
+      expect(await autharie.incidents(openOnly: true), hasLength(1));
       expect(requests.last.url.query, 'state=open&limit=100');
 
-      await api.incidents(openOnly: false);
+      await autharie.incidents(openOnly: false);
       expect(requests.last.url.query, 'state=all&limit=100');
     });
 
@@ -384,7 +394,7 @@ void main() {
         ],
       });
 
-      final shifts = await api.schedule(
+      final shifts = await autharie.schedule(
         from: DateTime.utc(2026, 12, 20),
         to: DateTime.utc(2027, 1, 17),
       );
@@ -407,14 +417,14 @@ void main() {
         ],
       });
 
-      expect((await api.onCallNow()).secondary, isNull);
-      expect((await api.rotation()).single.discordUserId, '501');
+      expect((await autharie.onCallNow()).secondary, isNull);
+      expect((await autharie.rotation()).single.discordUserId, '501');
     });
 
     test('a post-mortem draft', () async {
       answer = (_) => json({'filename': 'pm.md', 'markdown': '# é'});
 
-      expect((await api.postmortem('i1')).markdown, '# é');
+      expect((await autharie.postmortem('i1')).markdown, '# é');
     });
 
     test('an unknown button style falls back to a neutral one', () async {
@@ -427,7 +437,7 @@ void main() {
         'timeline': <Object?>[],
       });
 
-      final detail = await api.incident('i1');
+      final detail = await autharie.incident('i1');
 
       expect(detail.incident.actions.single.style, ActionStyle.secondary);
     });
@@ -438,13 +448,13 @@ void main() {
       answer = (_) => json({
         'data': [eventOf(type, data)],
       });
-      return (await api.events(after: 0)).single;
+      return (await autharie.events(after: 0)).single;
     }
 
     test('are asked for after the last sequence, with a wait', () async {
       answer = (_) => json({'data': <Object?>[]});
 
-      expect(await api.events(after: 41), isEmpty);
+      expect(await autharie.events(after: 41), isEmpty);
       expect(requests.single.url.query, 'after=41&wait=25&limit=100');
     });
 
@@ -524,7 +534,7 @@ void main() {
         ],
       });
 
-      final events = await api.events(after: 0);
+      final events = await autharie.events(after: 0);
 
       expect(events[0], isA<UnreadableEvent>());
       expect(events[1], isA<UnreadableEvent>());
