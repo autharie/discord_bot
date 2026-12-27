@@ -1,0 +1,5 @@
+*
+!bin
+!lib
+!pubspec.yaml
+!pubspec.lock
