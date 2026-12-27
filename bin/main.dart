@@ -5,12 +5,15 @@ import 'package:discord_bot/application/autharie_reactions.dart';
 import 'package:discord_bot/application/incidents/incident_reactions.dart';
 import 'package:discord_bot/application/messages/discord_messages.dart';
 import 'package:discord_bot/application/messages/discord_places.dart';
+import 'package:discord_bot/application/pages/page_reactions.dart';
+import 'package:discord_bot/application/shifts/shift_reactions.dart';
 import 'package:discord_bot/application/signals/signal_reactions.dart';
 import 'package:discord_bot/infrastructure/autharie/autharie_feed.dart';
 import 'package:discord_bot/infrastructure/autharie/http_autharie.dart';
 import 'package:discord_bot/infrastructure/autharie/service_token.dart';
 import 'package:discord_bot/infrastructure/bot_environment.dart';
 import 'package:discord_bot/presentation/actions/action_provider.dart';
+import 'package:discord_bot/presentation/astreinte/astreinte_provider.dart';
 import 'package:discord_bot/presentation/incidents/incident_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:mineral/api.dart';
@@ -26,6 +29,7 @@ void main() async {
       .registerProvider(AdapterProvider.new)
       .registerProvider(ActionProvider.new)
       .registerProvider(IncidentProvider.new)
+      .registerProvider(AstreinteProvider.new)
       .build();
 
   client.events.ready((bot) {
@@ -64,6 +68,8 @@ final class AdapterProvider extends Provider {
     final reactions = AutharieReactions(
       SignalReactions(autharie, messages, places),
       IncidentReactions(autharie, messages, discord, places),
+      PageReactions(autharie, messages, places),
+      ShiftReactions(autharie, messages, discord, places),
     );
     _feed = AutharieFeed(
       autharie,
