@@ -8,8 +8,8 @@ import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/offered_action.dart';
 import 'package:discord_bot/domain/schedule.dart';
 import 'package:discord_bot/domain/signal.dart';
-import 'package:discord_bot/infrastructure/autharie_json.dart';
-import 'package:discord_bot/infrastructure/service_token.dart';
+import 'package:discord_bot/infrastructure/autharie/autharie_json.dart';
+import 'package:discord_bot/infrastructure/autharie/service_token.dart';
 import 'package:http/http.dart' as http;
 
 final class HttpAutharieApi implements AutharieApi {

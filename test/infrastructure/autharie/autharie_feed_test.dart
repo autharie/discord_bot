@@ -1,32 +1,17 @@
 import 'dart:async';
 
 import 'package:discord_bot/application/autharie_api.dart';
-import 'package:discord_bot/application/autharie_feed.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/signal.dart';
 import 'package:discord_bot/domain/subject.dart';
+import 'package:discord_bot/infrastructure/autharie/autharie_feed.dart';
 import 'package:test/test.dart';
 
-import '../support/fake_autharie_api.dart';
+import '../../support/fake_autharie_api.dart';
 
 final class DiscordDown implements Exception {}
 
 final class ChannelGone implements Exception {}
-
-final class Recorder implements EventHandler<SignalOpened> {
-  final List<int> handled;
-  final List<Object> failures;
-
-  Recorder(this.handled, this.failures);
-
-  @override
-  Future<void> handle(SignalOpened event) async {
-    if (failures.isNotEmpty) {
-      throw failures.removeAt(0);
-    }
-    handled.add(event.sequence);
-  }
-}
 
 SignalOpened opened(int sequence) => SignalOpened(
   id: 'event-$sequence',
@@ -57,10 +42,16 @@ void main() {
     pauses = [];
     feed = AutharieFeed(
       api,
+      (event) async {
+        if (failures.isNotEmpty) {
+          throw failures.removeAt(0);
+        }
+        handled.add(event.sequence);
+      },
       isTemporary: (error) => error is DiscordDown,
       report: (message, error) => reported.add(error),
       pause: (duration) async => pauses.add(duration),
-    )..register<SignalOpened>(() => Recorder(handled, failures));
+    );
   });
 
   Future<void> followUntil(bool Function() done) async {

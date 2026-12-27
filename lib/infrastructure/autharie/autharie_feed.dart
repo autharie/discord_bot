@@ -3,36 +3,28 @@ import 'dart:async';
 import 'package:discord_bot/application/autharie_api.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 
-abstract interface class EventHandler<T extends AutharieEvent> {
-  Future<void> handle(T event);
-}
-
 final class AutharieFeed {
   static const _firstPause = Duration(seconds: 1);
   static const _longestPause = Duration(seconds: 30);
 
   final AutharieApi _api;
+  final Future<void> Function(AutharieEvent event) _react;
   final bool Function(Object error) _isTemporary;
   final void Function(String message, Object error) _report;
   final Future<void> Function(Duration duration) _pause;
-  final Map<Type, Future<void> Function(AutharieEvent)> _handlers = {};
 
   bool _started = false;
   bool _stopped = false;
 
   AutharieFeed(
-    this._api, {
+    this._api,
+    this._react, {
     required bool Function(Object error) isTemporary,
     required void Function(String message, Object error) report,
     Future<void> Function(Duration duration) pause = Future.delayed,
   }) : _isTemporary = isTemporary,
        _report = report,
        _pause = pause;
-
-  void register<T extends AutharieEvent>(EventHandler<T> Function() create) {
-    final handler = create();
-    _handlers[T] = (event) => handler.handle(event as T);
-  }
 
   Future<void> follow() async {
     if (_started) {
@@ -73,7 +65,7 @@ final class AutharieFeed {
       _report('unreadable event ${event.type} ${event.id}', event.cause);
       return;
     }
-    await _handlers[event.runtimeType]?.call(event);
+    await _react(event);
   }
 
   Future<void> _settle(String what, Future<void> Function() attempt) async {

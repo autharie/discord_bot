@@ -8,13 +8,13 @@ import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/offered_action.dart';
 import 'package:discord_bot/domain/schedule.dart';
 import 'package:discord_bot/domain/subject.dart';
-import 'package:discord_bot/infrastructure/http_autharie_api.dart';
-import 'package:discord_bot/infrastructure/service_token.dart';
+import 'package:discord_bot/infrastructure/autharie/http_autharie_api.dart';
+import 'package:discord_bot/infrastructure/autharie/service_token.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
-import '../support/payloads.dart';
+import '../../support/payloads.dart';
 
 const actor = Actor('501');
 const actingFor = 'x-autharie-acting-for';
