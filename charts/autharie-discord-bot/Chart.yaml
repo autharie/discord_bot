@@ -1,0 +1,6 @@
+apiVersion: v2
+name: autharie-discord-bot
+description: Autharie incidents, signals and on-call in Discord.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

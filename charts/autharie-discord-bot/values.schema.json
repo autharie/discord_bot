@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["image", "existingSecret", "config"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "pattern": "^sha-[0-9a-f]{40}$" }
+      }
+    },
+    "existingSecret": { "type": "string", "minLength": 1 },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "logLevel",
+        "apiUrl",
+        "tokenUrl",
+        "clientId",
+        "guildId",
+        "alertsChannelId",
+        "incidentsChannelId",
+        "onCallChannelId",
+        "onCallRoleId",
+        "escalationRoleId"
+      ],
+      "properties": {
+        "logLevel": { "enum": ["TRACE", "INFO", "WARN", "ERROR", "FATAL"] },
+        "apiUrl": { "$ref": "#/definitions/url" },
+        "tokenUrl": { "$ref": "#/definitions/url" },
+        "clientId": { "type": "string", "minLength": 1 },
+        "guildId": { "$ref": "#/definitions/discordId" },
+        "alertsChannelId": { "$ref": "#/definitions/discordId" },
+        "incidentsChannelId": { "$ref": "#/definitions/discordId" },
+        "onCallChannelId": { "$ref": "#/definitions/discordId" },
+        "onCallRoleId": { "$ref": "#/definitions/discordId" },
+        "escalationRoleId": { "$ref": "#/definitions/discordId" }
+      }
+    }
+  },
+  "definitions": {
+    "url": { "type": "string", "pattern": "^https?://" },
+    "discordId": { "type": "string", "pattern": "^[0-9]{17,20}$" }
+  }
+}

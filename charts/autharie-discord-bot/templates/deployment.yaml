@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "autharie-discord-bot.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "autharie-discord-bot.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "autharie-discord-bot.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bot
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: token
+            - name: FERRISKEY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: client-secret
+            - name: DISCORD_REST_API_VERSION
+              value: "10"
+            - name: DISCORD_WS_VERSION
+              value: "10"
+            - name: LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+            - name: AUTHARIE_API_URL
+              value: {{ .Values.config.apiUrl | quote }}
+            - name: FERRISKEY_TOKEN_URL
+              value: {{ .Values.config.tokenUrl | quote }}
+            - name: FERRISKEY_CLIENT_ID
+              value: {{ .Values.config.clientId | quote }}
+            - name: DISCORD_GUILD_ID
+              value: {{ .Values.config.guildId | quote }}
+            - name: DISCORD_ALERTS_CHANNEL_ID
+              value: {{ .Values.config.alertsChannelId | quote }}
+            - name: DISCORD_INCIDENTS_CHANNEL_ID
+              value: {{ .Values.config.incidentsChannelId | quote }}
+            - name: DISCORD_ASTREINTE_CHANNEL_ID
+              value: {{ .Values.config.onCallChannelId | quote }}
+            - name: DISCORD_ASTREINTE_ROLE_ID
+              value: {{ .Values.config.onCallRoleId | quote }}
+            - name: DISCORD_ESCALATION_ROLE_ID
+              value: {{ .Values.config.escalationRoleId | quote }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

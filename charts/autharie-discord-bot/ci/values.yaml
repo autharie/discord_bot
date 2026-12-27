@@ -1,0 +1,14 @@
+image:
+  tag: sha-0000000000000000000000000000000000000000
+
+existingSecret: discord-bot
+
+config:
+  apiUrl: http://autharie.autharie.svc.cluster.local:3456
+  tokenUrl: https://iam.autharie.test/api/realms/autharie/protocol/openid-connect/token
+  guildId: "100000000000000001"
+  alertsChannelId: "100000000000000002"
+  incidentsChannelId: "100000000000000003"
+  onCallChannelId: "100000000000000004"
+  onCallRoleId: "100000000000000005"
+  escalationRoleId: "100000000000000006"
