@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 
 final class AutharieFeed {
   static const _firstPause = Duration(seconds: 1);
   static const _longestPause = Duration(seconds: 30);
 
-  final AutharieApi _api;
+  final AutharieContract _autharie;
   final Future<void> Function(AutharieEvent event) _react;
   final bool Function(Object error) _isTemporary;
   final void Function(String message, Object error) _report;
@@ -17,7 +17,7 @@ final class AutharieFeed {
   bool _stopped = false;
 
   AutharieFeed(
-    this._api,
+    this._autharie,
     this._react, {
     required bool Function(Object error) isTemporary,
     required void Function(String message, Object error) report,
@@ -36,14 +36,14 @@ final class AutharieFeed {
     var pause = _firstPause;
     while (!_stopped) {
       try {
-        position ??= await _api.cursor();
-        final events = await _api.events(after: position);
+        position ??= await _autharie.cursor();
+        final events = await _autharie.events(after: position);
         pause = _firstPause;
         for (final event in events..sort(_bySequence)) {
           await _settle('event ${event.id}', () => _handle(event));
           await _settle(
             'confirmation of ${event.sequence}',
-            () => _api.confirm(event.sequence),
+            () => _autharie.confirm(event.sequence),
           );
           if (_stopped) {
             return;
