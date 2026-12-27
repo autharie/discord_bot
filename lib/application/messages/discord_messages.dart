@@ -46,6 +46,37 @@ final class DiscordMessages {
     return message.id.value;
   }
 
+  Future<bool> publishPrivately({
+    required String? discordUserId,
+    required String eventId,
+    required String objectId,
+    required MessageBuilder builder,
+  }) async {
+    if (discordUserId == null) {
+      return false;
+    }
+    try {
+      await publish(
+        channelId: await directChannelOf(discordUserId),
+        eventId: eventId,
+        objectId: objectId,
+        builder: builder,
+      );
+      return true;
+    } on HttpStatusException catch (error) {
+      if (isTemporaryDiscordFailure(error)) {
+        rethrow;
+      }
+      return false;
+    }
+  }
+
+  Future<String> directChannelOf(String discordUserId) async =>
+      (await _store.channel.createPrivateChannel(
+        discordUserId,
+        discordUserId,
+      ))!.id.value;
+
   Future<List<String>> about(String channelId, String objectId) async => [
     for (final message in await _recent(channelId))
       if (_referenceOf(message)?.group(2) == objectId) message.id.value,

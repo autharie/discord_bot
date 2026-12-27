@@ -34,7 +34,7 @@ final class FakeAutharie implements AutharieContract {
   final List<({String actor, String incidentId, Uri url})> published = [];
   final List<({String actor, Replacement replacement})> replacements = [];
   final List<({String actor, SwapRequest request})> swaps = [];
-  final List<({String from, String to})> scheduleReads = [];
+  final List<({DateTime from, DateTime to})> scheduleReads = [];
   final List<String> unlinked = [];
 
   void addIncident(
@@ -118,7 +118,8 @@ final class FakeAutharie implements AutharieContract {
     required DateTime from,
     required DateTime to,
   }) async {
-    scheduleReads.add((from: from.toIso8601String(), to: to.toIso8601String()));
+    await _read();
+    scheduleReads.add((from: from, to: to));
     return shifts;
   }
 

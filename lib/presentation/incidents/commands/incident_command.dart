@@ -45,7 +45,7 @@ final class IncidentCommand implements CommandDeclaration {
         final people = await People.read(autharie);
         return card(
           [
-            for (final incident in incidents) _line(incident, people),
+            for (final incident in incidents) incidentLine(incident, people),
           ].join('\n'),
         );
       });
@@ -59,12 +59,6 @@ final class IncidentCommand implements CommandDeclaration {
     final header = '${describe(detail.incident, people)}\n\n**Chronologie**';
     return card('$header\n${_latest(detail.timeline, people, header.length)}');
   });
-
-  String _line(Incident incident, People people) => [
-    '**${severityOf(incident)}** ${titleOf(incident)}',
-    if (incident.responsible case final subject?) people.nameOf(subject),
-    if (incident.link?.threadId case final threadId?) '<#$threadId>',
-  ].join(' · ');
 
   String _latest(List<TimelineEntry> timeline, People people, int used) {
     final lines = <String>[];

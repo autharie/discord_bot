@@ -44,6 +44,12 @@ String describe(Incident incident, People people) => [
     '\n**Résumé** : ${clip(resolution, _longestQuote)}',
 ].join('\n');
 
+String incidentLine(Incident incident, People people) => [
+  '**${severityOf(incident)}** ${titleOf(incident)}',
+  if (incident.responsible case final subject?) people.nameOf(subject),
+  if (incident.link?.threadId case final threadId?) '<#$threadId>',
+].join(' · ');
+
 String entryLine(TimelineEntry entry, People people) {
   final author =
       entry.source?.author ??

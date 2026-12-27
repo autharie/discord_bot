@@ -6,6 +6,8 @@ import 'package:discord_bot/application/autharie_reactions.dart';
 import 'package:discord_bot/application/incidents/incident_reactions.dart';
 import 'package:discord_bot/application/messages/discord_messages.dart';
 import 'package:discord_bot/application/messages/discord_places.dart';
+import 'package:discord_bot/application/pages/page_reactions.dart';
+import 'package:discord_bot/application/shifts/shift_reactions.dart';
 import 'package:discord_bot/application/signals/signal_reactions.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/infrastructure/autharie/autharie_feed.dart';
@@ -38,6 +40,7 @@ const places = DiscordPlaces(
 );
 
 final ana = TestUserBuilder().withId('501').withUsername('ana').build();
+final bob = TestUserBuilder().withId('502').withUsername('bob').build();
 final guild = TestGuildBuilder().withId(guildId).build();
 
 final class Harness {
@@ -66,6 +69,8 @@ final class Harness {
       AutharieReactions(
         SignalReactions(control, messages, places),
         IncidentReactions(control, messages, store, places),
+        PageReactions(control, messages, places),
+        ShiftReactions(control, messages, store, places),
       ).react,
       isTemporary: isTemporaryDiscordFailure,
       report: (_, error) => reported.add(error),
