@@ -98,7 +98,7 @@ packages:
     source: hosted
     version: "3.0.8"
   env_guard:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: env_guard
       sha256: abbbfb7783281f0e62f0cbee840bb8fe3630c288d6ee41b3a187347593671de1
@@ -162,7 +162,7 @@ packages:
     source: hosted
     version: "2.1.0"
   http:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: http
       sha256: "79f17b885a65319586e991fd2a5adaf1cb5d42e2a5c284ed9eb214fb7fa0346c"
