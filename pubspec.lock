@@ -265,6 +265,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.0"
+  mineral_test:
+    dependency: "direct dev"
+    description:
+      path: "packages/test"
+      ref: "5e78013a27c8d58b3078dccb2a4b2e4d57b590e4"
+      resolved-ref: "5e78013a27c8d58b3078dccb2a4b2e4d57b590e4"
+      url: "https://github.com/mineral-dart/mineral.git"
+    source: git
+    version: "0.1.0-dev.1"
   package_config:
     dependency: transitive
     description:
