@@ -41,7 +41,7 @@ abstract interface class AutharieContract {
 
   Future<void> confirm(int sequence);
 
-  Future<List<Incident>> incidents({required bool openOnly});
+  Stream<Incident> incidents({required bool openOnly});
 
   Future<IncidentDetail> incident(String id);
 

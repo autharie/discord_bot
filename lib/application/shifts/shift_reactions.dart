@@ -1,4 +1,5 @@
 import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/messages/attempt_all.dart';
 import 'package:discord_bot/application/messages/discord_messages.dart';
 import 'package:discord_bot/application/messages/discord_places.dart';
 import 'package:discord_bot/application/people.dart';
@@ -19,17 +20,31 @@ final class ShiftReactions {
   Future<void> started(ShiftStarted event) async {
     final handover = event.handover;
     final primary = handover.now.primary;
-    await _messages.publish(
-      channelId: _places.onCallChannelId,
-      eventId: event.id,
-      objectId: event.id,
-      builder: handoverCard(handover, await People.read(_autharie)),
-      mentions: _only(primary),
-    );
-    await _moveRole(
-      from: handover.previous?.primary.discordUserId,
-      to: primary.discordUserId,
-    );
+    final from = handover.previous?.primary.discordUserId;
+    final to = primary.discordUserId;
+    await attemptAll([
+      () async => _messages.publish(
+        channelId: _places.onCallChannelId,
+        eventId: event.id,
+        objectId: event.id,
+        builder: handoverCard(handover, await People.read(_autharie)),
+        mentions: _only(primary),
+      ),
+      if (to != null)
+        () => _discord.role.add(
+          memberId: to,
+          guildId: _places.guildId,
+          roleId: _places.onCallRoleId,
+          reason: null,
+        ),
+      if (from != null && from != to)
+        () => _discord.role.remove(
+          memberId: from,
+          guildId: _places.guildId,
+          roleId: _places.onCallRoleId,
+          reason: null,
+        ),
+    ]);
   }
 
   Future<void> swapRequested(SwapRequested event) async {
@@ -47,28 +62,6 @@ final class ShiftReactions {
       builder: swapCard(swap, withButtons: !reached),
       mentions: _only(swap.target),
     );
-  }
-
-  Future<void> _moveRole({required String? from, required String? to}) async {
-    try {
-      if (to != null) {
-        await _discord.role.add(
-          memberId: to,
-          guildId: _places.guildId,
-          roleId: _places.onCallRoleId,
-          reason: null,
-        );
-      }
-    } finally {
-      if (from != null && from != to) {
-        await _discord.role.remove(
-          memberId: from,
-          guildId: _places.guildId,
-          roleId: _places.onCallRoleId,
-          reason: null,
-        );
-      }
-    }
   }
 
   AllowedMentions _only(Person person) => AllowedMentions(

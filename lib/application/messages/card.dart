@@ -12,6 +12,11 @@ String clip(String text, int length) {
 
 String dateIn(DateTime date) => '<t:${date.millisecondsSinceEpoch ~/ 1000}:f>';
 
+List<String> firstOf(List<String> lines, int most) => [
+  ...lines.take(most),
+  if (lines.length > most) '${lines.length - most} autres',
+];
+
 MessageBuilder card(
   String text, {
   Color? color,

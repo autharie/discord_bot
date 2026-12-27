@@ -60,12 +60,26 @@ final class HttpAutharie implements AutharieContract {
   );
 
   @override
-  Future<List<Incident>> incidents({required bool openOnly}) => _send(
-    'GET',
-    '/platform/incidents',
-    query: {'state': openOnly ? 'open' : 'all', 'limit': _pageSize},
-    read: (json) => listOf(json['data'], readIncident),
-  );
+  Stream<Incident> incidents({required bool openOnly}) async* {
+    String? cursor;
+    do {
+      final page = await _send(
+        'GET',
+        '/platform/incidents',
+        query: {
+          'state': openOnly ? 'open' : 'all',
+          'limit': _pageSize,
+          'cursor': ?cursor,
+        },
+        read: (json) => (
+          incidents: listOf(json['data'], readIncident),
+          next: json['next_cursor'] as String?,
+        ),
+      );
+      yield* Stream.fromIterable(page.incidents);
+      cursor = page.next;
+    } while (cursor != null);
+  }
 
   @override
   Future<IncidentDetail> incident(String id) =>

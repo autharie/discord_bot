@@ -6,8 +6,7 @@ import 'package:discord_bot/application/shifts/person_name.dart';
 import 'package:discord_bot/domain/schedule.dart';
 import 'package:mineral/api.dart';
 
-const _longestList = 8;
-const _longestLine = 100;
+const _longestList = 7;
 
 String describeOnCall(OnCallNow now) => [
   '**Principal** : ${nameOfPerson(now.primary)}',
@@ -53,8 +52,6 @@ MessageBuilder swapCard(Swap swap, {required bool withButtons}) => card(
 List<String> _section(String title, List<String> lines) => [
   if (lines.isNotEmpty) ...[
     '\n**$title**',
-    for (final line in lines.take(_longestList))
-      '- ${clip(line, _longestLine)}',
-    if (lines.length > _longestList) '- ${lines.length - _longestList} autres',
+    for (final line in firstOf(lines, _longestList)) '- $line',
   ],
 ];

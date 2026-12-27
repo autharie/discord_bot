@@ -81,13 +81,13 @@ final class FakeAutharie implements AutharieContract {
   }
 
   @override
-  Future<List<Incident>> incidents({required bool openOnly}) async {
+  Stream<Incident> incidents({required bool openOnly}) async* {
     await _read();
-    return [
-      for (final detail in incidentDetails.values)
-        if (!openOnly || detail.incident.state != IncidentState.resolved)
-          detail.incident,
-    ];
+    for (final detail in incidentDetails.values) {
+      if (!openOnly || detail.incident.state != IncidentState.resolved) {
+        yield detail.incident;
+      }
+    }
   }
 
   @override

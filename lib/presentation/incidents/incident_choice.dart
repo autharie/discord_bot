@@ -7,6 +7,7 @@ import 'package:mineral/container.dart';
 
 const longestChoice = 100;
 const mostChoices = 25;
+const _mostSuggested = 100;
 
 final _identifier = RegExp(r'^[A-Za-z0-9-]+$');
 final _number = RegExp(r'^#?(\d+)$');
@@ -30,7 +31,11 @@ Future<List<Choice<String>>> _suggest(AutocompleteContext ctx) async {
 
 Future<List<Incident>> suggestedIncidents({required bool openOnly}) async {
   try {
-    return await ioc.resolve<AutharieContract>().incidents(openOnly: openOnly);
+    return await ioc
+        .resolve<AutharieContract>()
+        .incidents(openOnly: openOnly)
+        .take(_mostSuggested)
+        .toList();
   } on AutharieFailure {
     return const [];
   }
@@ -40,7 +45,7 @@ Future<IncidentDetail> chosenIncident(String value) async {
   final autharie = ioc.resolve<AutharieContract>();
   final trimmed = value.trim();
   if (_number.firstMatch(trimmed)?.group(1) case final number?) {
-    for (final incident in await autharie.incidents(openOnly: false)) {
+    await for (final incident in autharie.incidents(openOnly: false)) {
       if ('${incident.number}' == number) {
         return autharie.incident(incident.id);
       }

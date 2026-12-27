@@ -67,7 +67,7 @@ final class AdapterProvider extends Provider {
     final messages = DiscordMessages(discord, places.guildId);
     final reactions = AutharieReactions(
       SignalReactions(autharie, messages, places),
-      IncidentReactions(autharie, messages, discord, places),
+      IncidentReactions(autharie, messages, places),
       PageReactions(autharie, messages, places),
       ShiftReactions(autharie, messages, discord, places),
     );

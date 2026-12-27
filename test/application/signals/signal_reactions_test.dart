@@ -107,4 +107,23 @@ void main() {
     expect(harness.reported, hasLength(2));
     expect(harness.autharie.confirmed, [1, 2]);
   });
+
+  test('closes a signal behind more than a hundred messages', () async {
+    await harness.deliver([
+      opened,
+      for (var number = 2; number <= 120; number++)
+        SignalOpened(
+          id: 'o$number',
+          sequence: number,
+          signal: signal(id: 's$number'),
+        ),
+    ]);
+
+    await harness.deliver([
+      SignalClosed(id: 'c1', sequence: 200, signal: closed.signal),
+    ]);
+
+    final first = harness.discord.messagesIn(alerts).first;
+    expect(first.text, contains('~~dataplane.heartbeat_stale~~'));
+  });
 }

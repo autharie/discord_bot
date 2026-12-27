@@ -68,7 +68,7 @@ final class Harness {
       control,
       AutharieReactions(
         SignalReactions(control, messages, places),
-        IncidentReactions(control, messages, store, places),
+        IncidentReactions(control, messages, places),
         PageReactions(control, messages, places),
         ShiftReactions(control, messages, store, places),
       ).react,

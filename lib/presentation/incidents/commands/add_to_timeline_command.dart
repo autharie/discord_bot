@@ -15,9 +15,7 @@ final class AddToTimelineCommand implements MessageCommand {
         }
 
         final autharie = ioc.resolve<AutharieContract>();
-        final incident = (await autharie.incidents(openOnly: false))
-            .where((known) => known.link?.threadId == message.channelId.value)
-            .firstOrNull;
+        final incident = await _incidentOf(autharie, message.channelId.value);
         if (incident == null) {
           return MessageBuilder.text(
             "Ce message n'est pas dans le thread d'un incident.",
@@ -36,6 +34,18 @@ final class AddToTimelineCommand implements MessageCommand {
         );
         return MessageBuilder.text('Ajouté à ${titleOf(incident)}.');
       });
+
+  Future<Incident?> _incidentOf(
+    AutharieContract autharie,
+    String threadId,
+  ) async {
+    await for (final incident in autharie.incidents(openOnly: false)) {
+      if (incident.link?.threadId == threadId) {
+        return incident;
+      }
+    }
+    return null;
+  }
 
   @override
   MessageCommandBuilder build() => MessageCommandBuilder()

@@ -119,10 +119,27 @@ void main() {
       expect(harness.reported, hasLength(1));
     });
 
+    test('moves the role even when its message is refused', () async {
+      harness.discord.refusals['POST /channels/$onCallRoom/messages'] = 403;
+
+      await harness.deliver([started(previous: shift(secondary))]);
+
+      expect(harness.discord.roleChanges, hasLength(2));
+      expect(harness.reported, hasLength(1));
+    });
+
     test('shows every part of a long handover', () async {
       final many = [
         for (var number = 1; number <= 60; number++)
-          incident(number: number, title: 'x' * 200),
+          incident(
+            number: number,
+            title: 'x' * 200,
+            link: const DiscordLink(
+              channelId: incidentsRoom,
+              messageId: '4242',
+              threadId: '4242',
+            ),
+          ),
       ];
 
       await harness.deliver([
@@ -135,7 +152,8 @@ void main() {
 
       final text = harness.discord.messagesIn(onCallRoom).single.text;
       expect(text, contains('#99 à raconter'));
-      expect(text, contains('52 autres'));
+      expect('<#4242>'.allMatches(text), hasLength(14));
+      expect(text, contains('53 autres'));
     });
   });
 

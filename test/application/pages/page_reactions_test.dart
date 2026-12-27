@@ -1,3 +1,4 @@
+import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/schedule.dart';
@@ -145,5 +146,54 @@ void main() {
         expect(message.buttons, isEmpty, reason: room);
       }
     }
+  });
+
+  test('a deleted thread moves the page to the incidents channel', () async {
+    harness.discord.refusals['GET /channels/$thread/messages'] = 404;
+    final escalated = page(level: 3, escalate: true);
+
+    await harness.deliver([sent(escalated)]);
+
+    final shared = harness.discord.messagesIn(incidentsRoom).single;
+    expect(shared.mentions['roles'], [escalationRole]);
+
+    await harness.deliver([acknowledged(escalated)]);
+
+    expect(harness.discord.messagesIn(incidentsRoom).single.buttons, isEmpty);
+  });
+
+  test('a page is sent even when its incident cannot be read', () async {
+    harness.autharie.readFailure = const Refused('not found');
+
+    await harness.deliver([sent(page())]);
+
+    expect(harness.discord.messagesIn(anaRoom), hasLength(1));
+    expect(harness.discord.messagesIn(incidentsRoom), hasLength(1));
+  });
+
+  test('a page of a resolved incident loses its buttons', () async {
+    await harness.deliver([sent(page())]);
+    harness.discord.archived.add(thread);
+    harness.autharie.addIncident(
+      incident(state: IncidentState.resolved, link: linked),
+    );
+
+    await harness.deliver([acknowledged(page())]);
+
+    expect(harness.discord.messagesIn(anaRoom).single.buttons, isEmpty);
+    expect(harness.discord.messagesIn(thread).single.buttons, isEmpty);
+    expect(harness.discord.archived, contains(thread));
+  });
+
+  test('an unreachable room does not keep the buttons of the others', () async {
+    final both = page(level: 2, targets: const [primary, secondary]);
+    await harness.deliver([sent(both)]);
+    harness.discord.refusals['GET /channels/$anaRoom/messages'] = 403;
+
+    await harness.deliver([acknowledged(both)]);
+
+    expect(harness.discord.messagesIn(bobRoom).single.buttons, isEmpty);
+    expect(harness.discord.messagesIn(thread).single.buttons, isEmpty);
+    expect(harness.reported, hasLength(1));
   });
 }

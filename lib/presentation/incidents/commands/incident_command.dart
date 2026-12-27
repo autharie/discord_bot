@@ -11,6 +11,7 @@ import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 
 final class IncidentCommand implements CommandDeclaration {
+  static const _longestList = 20;
   static const _longestEntry = 300;
   static const _longestAnswer = 3800;
   static final _subject = RegExp(
@@ -38,15 +39,15 @@ final class IncidentCommand implements CommandDeclaration {
   Future<void> list(GuildCommandContext ctx, CommandOptions options) =>
       answerPrivately(ctx.interaction, () async {
         final autharie = ioc.resolve<AutharieContract>();
-        final incidents = await autharie.incidents(openOnly: true);
+        final incidents = await autharie.incidents(openOnly: true).toList();
         if (incidents.isEmpty) {
           return MessageBuilder.text('Aucun incident ouvert.');
         }
         final people = await People.read(autharie);
         return card(
-          [
+          firstOf([
             for (final incident in incidents) incidentLine(incident, people),
-          ].join('\n'),
+          ], _longestList).join('\n'),
         );
       });
 

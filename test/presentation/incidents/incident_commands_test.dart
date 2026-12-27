@@ -134,6 +134,18 @@ void main() {
     });
   });
 
+  test('/incident liste says how many it does not show', () async {
+    for (var number = 1; number <= 30; number++) {
+      harness.autharie.addIncident(
+        incident(id: 'i$number', number: number, title: 'x' * 200),
+      );
+    }
+
+    await run('incident.liste');
+
+    expect(harness.lastReply, contains('10 autres'));
+  });
+
   group('/incident voir', () {
     test('shows the timeline', () async {
       harness.autharie.addIncident(

@@ -209,4 +209,48 @@ void main() {
     expect(harness.discord.messagesIn(id).single.text, contains('note'));
     expect(harness.reported, hasLength(1));
   });
+
+  test('a refused thread leaves a message that is still updated', () async {
+    harness.discord.refusals['POST /channels/202/messages/1001/threads'] = 403;
+    await open();
+    expect(current().link?.messageId, '1001');
+    expect(current().link?.threadId, isNull);
+    change(state: IncidentState.resolved);
+
+    await harness.deliver([
+      changed(IncidentChange.resolved, incident(), entry('Résolu')),
+    ]);
+
+    expect(harness.discord.messagesIn(incidentsRoom).single.buttons, isEmpty);
+  });
+
+  test('a deleted thread does not freeze the message', () async {
+    await open();
+    final id = harness.discord.messagesIn(incidentsRoom).single.id;
+    harness.discord.refusals['GET /channels/$id/messages'] = 404;
+    change(state: IncidentState.resolved);
+
+    await harness.deliver([
+      changed(IncidentChange.resolved, incident(), entry('Résolu')),
+    ]);
+
+    expect(harness.discord.messagesIn(incidentsRoom).single.buttons, isEmpty);
+    expect(harness.reported, hasLength(1));
+  });
+
+  test('an outage is retried even after a permanent failure', () async {
+    await open();
+    final id = harness.discord.messagesIn(incidentsRoom).single.id;
+    harness.discord.refusals['GET /channels/202/messages/$id'] = 404;
+    harness.discord.refusals['POST /channels/$id/messages'] = 503;
+
+    final delivery = harness.deliver([
+      changed(IncidentChange.noteAdded, incident(), entry('note')),
+    ]);
+    await harness.until(() => harness.reported.isNotEmpty);
+    harness.discord.refusals.remove('POST /channels/$id/messages');
+    await delivery;
+
+    expect(harness.discord.messagesIn(id).single.text, contains('note'));
+  });
 }

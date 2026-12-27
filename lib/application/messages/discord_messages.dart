@@ -7,7 +7,9 @@ import 'package:mineral/contracts.dart';
 
 bool isTemporaryDiscordFailure(Object error) => switch (error) {
   HttpStatusException(:final statusCode) =>
-    statusCode == HttpStatus.tooManyRequests || statusCode >= 500,
+    statusCode == HttpStatus.unauthorized ||
+        statusCode == HttpStatus.tooManyRequests ||
+        statusCode >= 500,
   IOException() || TimeoutException() => true,
   _ => false,
 };
@@ -77,10 +79,34 @@ final class DiscordMessages {
         discordUserId,
       ))!.id.value;
 
-  Future<List<String>> about(String channelId, String objectId) async => [
-    for (final message in await _recent(channelId))
-      if (_referenceOf(message)?.group(2) == objectId) message.id.value,
-  ];
+  Future<List<String>> about(
+    String channelId,
+    String objectId, {
+    required DateTime since,
+  }) async {
+    final ids = <String>[];
+    Snowflake? before;
+    while (true) {
+      final messages = await _store.message.fetch<Message>(
+        channelId,
+        before: before,
+        limit: _searchedMessages,
+      );
+      ids.addAll([
+        for (final message in messages.values)
+          if (message.authorIsBot &&
+              _referenceOf(message)?.group(2) == objectId)
+            message.id.value,
+      ]);
+      final oldest = messages.values.lastOrNull;
+      if (oldest == null ||
+          messages.length < _searchedMessages ||
+          oldest.createdAt.isBefore(since)) {
+        return ids;
+      }
+      before = oldest.id;
+    }
+  }
 
   Future<void> edit(
     String channelId,
@@ -127,6 +153,13 @@ final class DiscordMessages {
       rethrow;
     }
   }
+
+  Future<void> setArchived(String threadId, {required bool archived}) =>
+      _store.channel.update<Channel>(
+        threadId,
+        ChannelBuilder(null)..setArchived(archived),
+        guildId: _guildId,
+      );
 
   Future<Message> _read(String channelId, String messageId) async =>
       (await _store.message.get<Message>(channelId, messageId, true))!;

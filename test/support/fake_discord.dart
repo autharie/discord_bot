@@ -55,12 +55,15 @@ final class FakeDiscord {
       ),
       ('GET', ['channels', final channel, 'messages']) => _json(
         request,
-        (_channels[channel] ?? const []).reversed.take(100).toList(),
+        _page(channel, request.url.queryParameters['before']),
       ),
       ('GET', ['channels', final channel, 'messages', final id]) => _json(
         request,
         message(channel, id),
       ),
+      ('PATCH', ['channels', final channel, 'messages', _])
+          when archived.contains(channel) =>
+        _json(request, {'message': 'Thread is archived', 'code': 50083}, 400),
       ('PATCH', ['channels', final channel, 'messages', final id]) => _json(
         request,
         message(channel, id)..addAll(_payloadOf(request)),
@@ -126,6 +129,13 @@ final class FakeDiscord {
     return message;
   }
 
+  List<Map<String, dynamic>> _page(String channel, String? before) => [
+    for (final message in (_channels[channel] ?? const []).reversed)
+      if (before == null ||
+          int.parse(message['id'] as String) < int.parse(before))
+        message,
+  ].take(100).toList();
+
   Map<String, dynamic> message(String channel, String id) =>
       _channels[channel]!.singleWhere((message) => message['id'] == id);
 
@@ -143,6 +153,8 @@ final class FakeDiscord {
   http.Response _archive(http.Request request, String thread) {
     if (_payloadOf(request)['archived'] == true) {
       archived.add(thread);
+    } else {
+      archived.remove(thread);
     }
     return _json(request, _thread(thread, '1'));
   }
