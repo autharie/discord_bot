@@ -15,6 +15,7 @@ COPY --from=build /runtime/ /
 COPY --from=build /app/bot /app/bot
 
 WORKDIR /app
+ENV DART_ENV=production
 USER 65532:65532
 
 ENTRYPOINT ["/app/bot"]
