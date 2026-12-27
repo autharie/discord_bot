@@ -1,0 +1,24 @@
+image:
+  repository: ghcr.io/autharie/autharie-discord-bot
+  tag: ""
+
+existingSecret: ""
+
+config:
+  logLevel: INFO
+  apiUrl: ""
+  tokenUrl: ""
+  clientId: autharie-oncall-bot
+  guildId: ""
+  alertsChannelId: ""
+  incidentsChannelId: ""
+  onCallChannelId: ""
+  onCallRoleId: ""
+  escalationRoleId: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -30,3 +30,39 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - run: docker build .
+
+  chart:
+    runs-on: ubuntu-latest
+    env:
+      CHART: charts/autharie-discord-bot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4
+      - run: helm lint "$CHART" -f "$CHART/ci/values.yaml"
+      - run: helm template discord-bot "$CHART" -f "$CHART/ci/values.yaml" > rendered.yaml
+      - run: docker run --rm -i ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary < rendered.yaml
+      - name: reject missing values
+        run: "! helm template discord-bot \"$CHART\""
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [check, image, chart]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/autharie/autharie-discord-bot:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/autharie/discord_bot

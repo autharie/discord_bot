@@ -28,6 +28,22 @@ dart run bin/main.dart
 
 The bot needs these Discord permissions: View Channels, Send Messages, Send Messages in Threads, Create Public Threads, Manage Threads, Attach Files, Read Message History, Mention Everyone (for the escalation role), Manage Roles. Its own role must sit above the on-call role. It uses no privileged intent.
 
+## Deploy
+
+Each push to `main` publishes `ghcr.io/autharie/autharie-discord-bot:sha-<commit>`. The chart is in `charts/autharie-discord-bot`. It always runs one replica: two would answer every command twice.
+
+The Discord token and the client secret come from a Secret created by hand:
+
+```bash
+read -rs TOKEN; read -rs CLIENT_SECRET
+kubectl -n autharie create secret generic discord-bot \
+  --from-literal=token="$TOKEN" \
+  --from-literal=client-secret="$CLIENT_SECRET"
+unset TOKEN CLIENT_SECRET
+```
+
+`charts/autharie-discord-bot/ci/values.yaml` shows every required value. Keep the quotes around Discord ids: YAML rounds large numbers.
+
 ## Check
 
 ```bash
