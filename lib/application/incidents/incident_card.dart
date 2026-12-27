@@ -5,6 +5,7 @@ import 'package:discord_bot/domain/incident.dart';
 import 'package:mineral/api.dart';
 
 const _longestQuote = 900;
+const _longestTitle = 50;
 
 String titleOf(Incident incident) => '#${incident.number} ${incident.title}';
 
@@ -43,6 +44,12 @@ String describe(Incident incident, People people) => [
   if (incident.resolution case final resolution?)
     '\n**Résumé** : ${clip(resolution, _longestQuote)}',
 ].join('\n');
+
+String incidentLine(Incident incident, People people) => [
+  '**${severityOf(incident)}** ${clip(titleOf(incident), _longestTitle)}',
+  if (incident.responsible case final subject?) people.nameOf(subject),
+  if (incident.link?.threadId case final threadId?) '<#$threadId>',
+].join(' · ');
 
 String entryLine(TimelineEntry entry, People people) {
   final author =

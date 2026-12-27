@@ -26,7 +26,12 @@ final class SignalReactions {
   Future<void> closed(SignalClosed event) async {
     final signal = event.signal;
     final channelId = _places.alertsChannelId;
-    for (final id in await _messages.about(channelId, signal.id)) {
+    final ids = await _messages.about(
+      channelId,
+      signal.id,
+      since: signal.openedAt,
+    );
+    for (final id in ids) {
       await _messages.edit(channelId, id, signalCard(signal));
     }
   }

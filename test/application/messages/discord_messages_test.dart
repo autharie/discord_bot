@@ -46,10 +46,13 @@ void main() {
     final second = await publish('e2');
 
     expect(
-      await messages.about(alerts, 'o1'),
+      await messages.about(alerts, 'o1', since: DateTime.utc(2026)),
       unorderedEquals([first, second]),
     );
-    expect(await messages.about(alerts, 'o2'), isEmpty);
+    expect(
+      await messages.about(alerts, 'o2', since: DateTime.utc(2026)),
+      isEmpty,
+    );
   });
 
   test('an edited message is still known as the one of its event', () async {
@@ -93,6 +96,7 @@ void main() {
 
   group('a Discord failure', () {
     for (final (status, temporary) in [
+      (401, true),
       (403, false),
       (404, false),
       (429, true),

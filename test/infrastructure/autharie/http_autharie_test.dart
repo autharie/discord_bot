@@ -372,11 +372,38 @@ void main() {
         'data': [incidentView()],
       });
 
-      expect(await autharie.incidents(openOnly: true), hasLength(1));
+      expect(await autharie.incidents(openOnly: true).toList(), hasLength(1));
       expect(requests.last.url.query, 'state=open&limit=100');
 
-      await autharie.incidents(openOnly: false);
+      await autharie.incidents(openOnly: false).toList();
       expect(requests.last.url.query, 'state=all&limit=100');
+    });
+
+    test('every page of the incidents', () async {
+      answer = (request) => json({
+        'data': [incidentView()],
+        'next_cursor': request.url.queryParameters.containsKey('cursor')
+            ? null
+            : 'abc',
+      });
+
+      expect(await autharie.incidents(openOnly: false).toList(), hasLength(2));
+      expect(requests.last.url.query, 'state=all&limit=100&cursor=abc');
+    });
+
+    test('no more pages of incidents than needed', () async {
+      answer = (_) => json({
+        'data': [incidentView()],
+        'next_cursor': 'abc',
+      });
+      final before = requests.length;
+
+      await autharie.incidents(openOnly: false).first;
+
+      final pages = requests
+          .skip(before)
+          .where((request) => request.url.path.endsWith('/incidents'));
+      expect(pages, hasLength(1));
     });
 
     test('the schedule between two dates', () async {

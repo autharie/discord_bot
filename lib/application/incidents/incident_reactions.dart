@@ -1,6 +1,7 @@
 import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/application/incidents/incident_card.dart';
 import 'package:discord_bot/application/messages/action_buttons.dart';
+import 'package:discord_bot/application/messages/attempt_all.dart';
 import 'package:discord_bot/application/messages/card.dart';
 import 'package:discord_bot/application/messages/discord_messages.dart';
 import 'package:discord_bot/application/messages/discord_places.dart';
@@ -8,20 +9,13 @@ import 'package:discord_bot/application/people.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:mineral/api.dart';
-import 'package:mineral/contracts.dart';
 
 final class IncidentReactions {
   final AutharieContract _autharie;
   final DiscordMessages _messages;
-  final DataStoreContract _discord;
   final DiscordPlaces _places;
 
-  IncidentReactions(
-    this._autharie,
-    this._messages,
-    this._discord,
-    this._places,
-  );
+  IncidentReactions(this._autharie, this._messages, this._places);
 
   Future<void> opened(IncidentOpened event) async {
     final incident = (await _autharie.incident(event.incident.id)).incident;
@@ -36,12 +30,7 @@ final class IncidentReactions {
       objectId: incident.id,
       builder: incidentCard(incident, await People.read(_autharie)),
     );
-    final threadId = await _messages.openThread(
-      channelId,
-      messageId,
-      titleOf(incident),
-    );
-    await _autharie.linkIncident(
+    Future<void> link(String? threadId) => _autharie.linkIncident(
       incident.id,
       DiscordLink(
         channelId: channelId,
@@ -49,6 +38,16 @@ final class IncidentReactions {
         threadId: threadId,
       ),
     );
+    try {
+      await link(
+        await _messages.openThread(channelId, messageId, titleOf(incident)),
+      );
+    } on HttpStatusException catch (error) {
+      if (!isTemporaryDiscordFailure(error)) {
+        await link(null);
+      }
+      rethrow;
+    }
   }
 
   Future<void> changed(IncidentChanged event) async {
@@ -59,14 +58,15 @@ final class IncidentReactions {
     }
 
     final people = await People.read(_autharie);
-    if (link.threadId case final threadId?) {
-      await _tell(event, incident, threadId, people);
-    }
-    await _messages.edit(
-      link.channelId,
-      link.messageId,
-      incidentCard(incident, people),
-    );
+    await attemptAll([
+      if (link.threadId case final threadId?)
+        () => _tell(event, incident, threadId, people),
+      () => _messages.edit(
+        link.channelId,
+        link.messageId,
+        incidentCard(incident, people),
+      ),
+    ]);
   }
 
   Future<void> _tell(
@@ -87,11 +87,7 @@ final class IncidentReactions {
       ),
     );
     if (incident.state == IncidentState.resolved) {
-      await _discord.channel.update<Channel>(
-        threadId,
-        ChannelBuilder(null)..setArchived(true),
-        guildId: _places.guildId,
-      );
+      await _messages.setArchived(threadId, archived: true);
     }
   }
 }
