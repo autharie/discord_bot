@@ -1,10 +1,10 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/incidents/incident_card.dart';
 import 'package:discord_bot/domain/actor.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/subject.dart';
 import 'package:discord_bot/presentation/actions/components/action_form.dart';
-import 'package:discord_bot/presentation/discord/private_answer.dart';
-import 'package:discord_bot/presentation/incidents/incident_card.dart';
+import 'package:discord_bot/presentation/shared/private_answer.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 import 'package:mineral/events.dart';
@@ -65,7 +65,7 @@ final class OpenIncidentModal
     }
 
     await answerPrivately(ctx.interaction, () async {
-      final incident = await ioc.resolve<AutharieApi>().openIncident(
+      final incident = await ioc.resolve<AutharieContract>().openIncident(
         Actor(ctx.member.id.value),
         NewIncident(
           title: fieldValue(data['title'])!,

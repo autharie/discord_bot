@@ -1,4 +1,4 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/subject.dart';
@@ -19,7 +19,7 @@ void main() {
   late Harness harness;
 
   setUp(() async {
-    harness = await Harness.start([IncidentProvider.new]);
+    harness = await Harness.start(providers: [IncidentProvider.new]);
   });
 
   Future<void> run(String command, [Map<String, Object?> options = const {}]) =>
@@ -54,14 +54,14 @@ void main() {
 
         await submit('open');
 
-        final request = harness.api.opened.single;
+        final request = harness.autharie.opened.single;
         expect(request.actor, '501');
         expect(request.incident.title, 'Data plane muet');
         expect(request.incident.severity, Severity.sev1);
         expect(request.incident.description, isNull);
         expect(harness.discord.messagesIn(incidentsRoom), isEmpty);
 
-        final created = harness.api.incidentDetails.values.single.incident;
+        final created = harness.autharie.incidentDetails.values.single.incident;
         await harness.deliver([
           IncidentOpened(id: 'e1', sequence: 1, incident: created),
         ]);
@@ -75,7 +75,10 @@ void main() {
       await run('incident.ouvrir', {'sujet': 'deployment:$id'});
       await submit(harness.bot.actions.modals.single.customId);
 
-      expect('${harness.api.opened.single.incident.subject}', 'deployment:$id');
+      expect(
+        '${harness.autharie.opened.single.incident.subject}',
+        'deployment:$id',
+      );
     });
 
     test('refuses an unreadable subject', () async {
@@ -88,7 +91,7 @@ void main() {
 
     test('suggests the subjects of the open incidents once', () async {
       const subject = Subject(kind: 'dataplane', id: 'dp1');
-      harness.api
+      harness.autharie
         ..addIncident(incident(subject: subject))
         ..addIncident(incident(id: 'i2', subject: subject))
         ..addIncident(incident(id: 'i3'));
@@ -97,7 +100,7 @@ void main() {
     });
 
     test('suggests nothing when Autharie is down', () async {
-      harness.api.readFailure = const Unavailable('down');
+      harness.autharie.readFailure = const Unavailable('down');
 
       expect(await suggest('incident.ouvrir', 'sujet'), isEmpty);
     });
@@ -105,7 +108,7 @@ void main() {
 
   group('/incident liste', () {
     test('shows the open incidents only', () async {
-      harness.api
+      harness.autharie
         ..addIncident(incident(link: linked))
         ..addIncident(
           incident(
@@ -133,7 +136,7 @@ void main() {
 
   group('/incident voir', () {
     test('shows the timeline', () async {
-      harness.api.addIncident(
+      harness.autharie.addIncident(
         incident(),
         timeline: [entry('Pris en charge', actor: 'operator-1')],
       );
@@ -145,7 +148,7 @@ void main() {
     });
 
     test('accepts the number of the incident', () async {
-      harness.api.addIncident(incident());
+      harness.autharie.addIncident(incident());
 
       await run('incident.voir', {'incident': '#7'});
 
@@ -153,7 +156,7 @@ void main() {
     });
 
     test('keeps the latest entries of a long timeline', () async {
-      harness.api.addIncident(
+      harness.autharie.addIncident(
         incident(description: 'd' * 2000),
         timeline: [
           for (var i = 0; i < 60; i++) entry('entrée $i ${'x' * 200}'),
@@ -174,7 +177,7 @@ void main() {
     });
 
     test('suggests the known incidents', () async {
-      harness.api.addIncident(incident());
+      harness.autharie.addIncident(incident());
 
       expect(await suggest('incident.voir', 'incident'), ['i1']);
     });
@@ -185,7 +188,7 @@ void main() {
       'copies the message in the timeline of its thread',
       tags: 'spec-oncall-11',
       () async {
-        harness.api.addIncident(incident(link: linked));
+        harness.autharie.addIncident(incident(link: linked));
 
         await harness.useOnMessage(
           'Ajouter à la chronologie',
@@ -193,7 +196,7 @@ void main() {
           text: 'le disque est plein',
         );
 
-        final note = harness.api.notes.single;
+        final note = harness.autharie.notes.single;
         expect(note.actor, '501');
         expect(note.incidentId, 'i1');
         expect(note.text, 'le disque est plein');
@@ -206,7 +209,7 @@ void main() {
     );
 
     test('refuses a message out of an incident thread', () async {
-      harness.api.addIncident(incident(link: linked));
+      harness.autharie.addIncident(incident(link: linked));
 
       await harness.useOnMessage(
         'Ajouter à la chronologie',
@@ -214,12 +217,12 @@ void main() {
         text: 'x',
       );
 
-      expect(harness.api.notes, isEmpty);
+      expect(harness.autharie.notes, isEmpty);
       expect(harness.lastReply, contains("thread d'un incident"));
     });
 
     test('refuses a message without text', () async {
-      harness.api.addIncident(incident(link: linked));
+      harness.autharie.addIncident(incident(link: linked));
 
       await harness.useOnMessage(
         'Ajouter à la chronologie',
@@ -227,14 +230,14 @@ void main() {
         text: '',
       );
 
-      expect(harness.api.notes, isEmpty);
+      expect(harness.autharie.notes, isEmpty);
       expect(harness.lastReply, contains('pas de texte'));
     });
   });
 
   group('/postmortem', () {
     test('posts the draft in the thread', tags: 'spec-oncall-10', () async {
-      harness.api
+      harness.autharie
         ..addIncident(incident(state: IncidentState.resolved, link: linked))
         ..postmortems['i1'] = const PostmortemDraft(
           filename: 'incident-7.md',
@@ -247,11 +250,11 @@ void main() {
         'incident-7.md': '# Incident 7\n\n- 14:05 Pris en charge',
       });
       expect(harness.lastReply, contains('<#4242>'));
-      expect(harness.api.published, isEmpty);
+      expect(harness.autharie.published, isEmpty);
     });
 
     test('shows the refusal of Autharie', () async {
-      harness.api.addIncident(incident(link: linked));
+      harness.autharie.addIncident(incident(link: linked));
 
       await run('postmortem', {'incident': 'i1'});
 
@@ -260,13 +263,13 @@ void main() {
     });
 
     test('declares a published post-mortem', () async {
-      harness.api.addIncident(
+      harness.autharie.addIncident(
         incident(state: IncidentState.resolved, link: linked),
       );
 
       await run('postmortem', {'incident': 'i1', 'lien': 'https://doc.test/7'});
 
-      final published = harness.api.published.single;
+      final published = harness.autharie.published.single;
       expect(published.actor, '501');
       expect(published.incidentId, 'i1');
       expect('${published.url}', 'https://doc.test/7');
@@ -274,11 +277,11 @@ void main() {
     });
 
     test('refuses a link that is not one', () async {
-      harness.api.addIncident(incident(link: linked));
+      harness.autharie.addIncident(incident(link: linked));
 
       await run('postmortem', {'incident': 'i1', 'lien': 'bientôt'});
 
-      expect(harness.api.published, isEmpty);
+      expect(harness.autharie.published, isEmpty);
       expect(harness.lastReply, contains('https://'));
     });
   });

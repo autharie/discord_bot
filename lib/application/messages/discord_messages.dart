@@ -1,8 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:discord_bot/presentation/discord/card.dart';
+import 'package:discord_bot/application/messages/card.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/contracts.dart';
 
@@ -46,21 +45,6 @@ final class DiscordMessages {
     );
     return message.id.value;
   }
-
-  Future<void> sendFile(
-    String channelId, {
-    required String name,
-    required String content,
-  }) => _store.message.send<Message>(
-    null,
-    channelId,
-    MessageBuilder.fromComponents([
-      AttachedFile(
-        MediaItem.fromNetwork('attachment://$name')
-          ..bytes = utf8.encode(content),
-      ),
-    ])..allowedMentions = const AllowedMentions.none(),
-  );
 
   Future<List<String>> about(String channelId, String objectId) async => [
     for (final message in await _recent(channelId))
@@ -112,12 +96,6 @@ final class DiscordMessages {
       rethrow;
     }
   }
-
-  Future<void> archive(String threadId) => _store.channel.update<Channel>(
-    threadId,
-    ChannelBuilder(null)..setArchived(true),
-    guildId: _guildId,
-  );
 
   Future<Message> _read(String channelId, String messageId) async =>
       (await _store.message.get<Message>(channelId, messageId, true))!;

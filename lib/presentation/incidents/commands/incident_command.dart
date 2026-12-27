@@ -1,12 +1,12 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/incidents/incident_card.dart';
+import 'package:discord_bot/application/messages/card.dart';
+import 'package:discord_bot/application/people.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/subject.dart';
-import 'package:discord_bot/presentation/discord/card.dart';
-import 'package:discord_bot/presentation/discord/people.dart';
-import 'package:discord_bot/presentation/discord/private_answer.dart';
 import 'package:discord_bot/presentation/incidents/components/open_incident_modal.dart';
-import 'package:discord_bot/presentation/incidents/incident_card.dart';
 import 'package:discord_bot/presentation/incidents/incident_choice.dart';
+import 'package:discord_bot/presentation/shared/private_answer.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 
@@ -37,12 +37,12 @@ final class IncidentCommand implements CommandDeclaration {
 
   Future<void> list(GuildCommandContext ctx, CommandOptions options) =>
       answerPrivately(ctx.interaction, () async {
-        final api = ioc.resolve<AutharieApi>();
-        final incidents = await api.incidents(openOnly: true);
+        final autharie = ioc.resolve<AutharieContract>();
+        final incidents = await autharie.incidents(openOnly: true);
         if (incidents.isEmpty) {
           return MessageBuilder.text('Aucun incident ouvert.');
         }
-        final people = await People.read(api);
+        final people = await People.read(autharie);
         return card(
           [
             for (final incident in incidents) _line(incident, people),
@@ -55,7 +55,7 @@ final class IncidentCommand implements CommandDeclaration {
     CommandOptions options,
   ) => answerPrivately(ctx.interaction, () async {
     final detail = await chosenIncident(options.require('incident'));
-    final people = await People.read(ioc.resolve<AutharieApi>());
+    final people = await People.read(ioc.resolve<AutharieContract>());
     final header = '${describe(detail.incident, people)}\n\n**Chronologie**';
     return card('$header\n${_latest(detail.timeline, people, header.length)}');
   });

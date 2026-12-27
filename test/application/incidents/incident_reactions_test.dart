@@ -1,7 +1,6 @@
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/incident.dart';
 import 'package:discord_bot/domain/schedule.dart';
-import 'package:discord_bot/presentation/incidents/incident_provider.dart';
 import 'package:test/test.dart';
 
 import '../../support/harness.dart';
@@ -27,13 +26,13 @@ void main() {
   late Harness harness;
 
   setUp(() async {
-    harness = await Harness.start([IncidentProvider.new]);
-    harness.api
+    harness = await Harness.start();
+    harness.autharie
       ..addIncident(incident())
       ..people = [const Person(subject: 'operator-1', discordUserId: '501')];
   });
 
-  Incident current() => harness.api.incidentDetails['i1']!.incident;
+  Incident current() => harness.autharie.incidentDetails['i1']!.incident;
 
   Future<void> open() => harness.deliver([opened(incident())]);
 
@@ -42,7 +41,7 @@ void main() {
     String? responsible,
     String? resolution,
     DateTime? resolvedAt,
-  }) => harness.api.addIncident(
+  }) => harness.autharie.addIncident(
     incident(
       state: state,
       responsible: responsible,
@@ -72,7 +71,7 @@ void main() {
   });
 
   test('a title cannot notify the server', () async {
-    harness.api.addIncident(incident(title: '@everyone'));
+    harness.autharie.addIncident(incident(title: '@everyone'));
 
     await open();
 
@@ -97,7 +96,7 @@ void main() {
   );
 
   test('an incident already in Discord is not posted again', () async {
-    harness.api.addIncident(
+    harness.autharie.addIncident(
       incident(
         link: const DiscordLink(
           channelId: incidentsRoom,
@@ -168,7 +167,7 @@ void main() {
       final thread = harness.discord.threads.keys.single;
       final told = harness.discord.messagesIn(thread).single;
       expect(told.buttons, contains('act:incident:i1:incident.resolve'));
-      expect(harness.api.performed, isEmpty);
+      expect(harness.autharie.performed, isEmpty);
       expect(harness.discord.archived, isEmpty);
     },
   );

@@ -1,7 +1,6 @@
 import 'package:discord_bot/domain/autharie_event.dart';
 import 'package:discord_bot/domain/offered_action.dart';
 import 'package:discord_bot/domain/schedule.dart';
-import 'package:discord_bot/presentation/signals/signal_provider.dart';
 import 'package:test/test.dart';
 
 import '../../support/harness.dart';
@@ -30,8 +29,8 @@ void main() {
   late Harness harness;
 
   setUp(() async {
-    harness = await Harness.start([SignalProvider.new]);
-    harness.api.now = OnCallNow(
+    harness = await Harness.start();
+    harness.autharie.now = OnCallNow(
       primary: const Person(subject: 'operator-1', discordUserId: '501'),
       shiftEndsAt: DateTime.utc(2026, 12, 28),
     );
@@ -54,7 +53,7 @@ void main() {
   );
 
   test('is posted without a mention when nobody is on call', () async {
-    harness.api.now = null;
+    harness.autharie.now = null;
 
     await harness.deliver([opened]);
 
@@ -79,20 +78,19 @@ void main() {
     'a signal opened while the bot was stopped appears once',
     tags: 'spec-oncall-6',
     () async {
-      harness.api.feed.add(opened);
-      final api = harness.api;
+      harness.autharie.feed.add(opened);
+      final autharie = harness.autharie;
       final discord = harness.discord;
 
       await harness.deliver([]);
       await harness.stop();
       expect(discord.messagesIn(alerts), hasLength(1));
 
-      api
+      autharie
         ..position = 0
         ..confirmed.clear();
       final restarted = await Harness.start(
-        [SignalProvider.new],
-        api: api,
+        autharie: autharie,
         discord: discord,
       );
       await restarted.deliver([]);
@@ -107,6 +105,6 @@ void main() {
     await harness.deliver([opened, closed]);
 
     expect(harness.reported, hasLength(2));
-    expect(harness.api.confirmed, [1, 2]);
+    expect(harness.autharie.confirmed, [1, 2]);
   });
 }

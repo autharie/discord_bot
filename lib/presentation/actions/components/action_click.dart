@@ -1,10 +1,10 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/messages/action_buttons.dart';
+import 'package:discord_bot/application/messages/discord_messages.dart';
 import 'package:discord_bot/domain/actor.dart';
 import 'package:discord_bot/domain/offered_action.dart';
-import 'package:discord_bot/presentation/actions/components/action_buttons.dart';
 import 'package:discord_bot/presentation/actions/components/action_form.dart';
-import 'package:discord_bot/presentation/discord/discord_messages.dart';
-import 'package:discord_bot/presentation/discord/private_answer.dart';
+import 'package:discord_bot/presentation/shared/private_answer.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 import 'package:mineral/contracts.dart';
@@ -95,14 +95,14 @@ Future<void> _act(
   }
   final call = action.call;
   await answerPrivately(interaction, () async {
-    await ioc.resolve<AutharieApi>().perform(actor, call);
+    await ioc.resolve<AutharieContract>().perform(actor, call);
     return MessageBuilder.text(_done);
   });
 }
 
 Future<void> _go(_Click click, ActionCall call) =>
     answerPrivately(click.interaction, () async {
-      await ioc.resolve<AutharieApi>().perform(click.actor, call);
+      await ioc.resolve<AutharieContract>().perform(click.actor, call);
       try {
         await ioc.resolve<DiscordMessages>().removeButtons(
           click.channelId,
@@ -131,7 +131,7 @@ Future<void> _submit(
       if (offered == null) {
         return MessageBuilder.text(_gone);
       }
-      await ioc.resolve<AutharieApi>().perform(actor, offered.call, {
+      await ioc.resolve<AutharieContract>().perform(actor, offered.call, {
         if (offered.form case final form?) ...valuesOf(form, data),
       });
       return MessageBuilder.text(_done);
@@ -140,10 +140,10 @@ Future<void> _submit(
 }
 
 Future<OfferedAction?> _offered(String kind, String id, String action) async {
-  final api = ioc.resolve<AutharieApi>();
+  final autharie = ioc.resolve<AutharieContract>();
   final actions = switch (ActedKind.values.asNameMap()[kind]) {
-    ActedKind.incident => (await api.incident(id)).incident.actions,
-    ActedKind.signal => (await api.signal(id)).actions,
+    ActedKind.incident => (await autharie.incident(id)).incident.actions,
+    ActedKind.signal => (await autharie.signal(id)).actions,
     null => const <OfferedAction>[],
   };
   return actions.where((offered) => offered.id == action).firstOrNull;

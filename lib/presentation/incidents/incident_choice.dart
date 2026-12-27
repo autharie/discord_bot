@@ -1,7 +1,7 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/incidents/incident_card.dart';
+import 'package:discord_bot/application/messages/card.dart';
 import 'package:discord_bot/domain/incident.dart';
-import 'package:discord_bot/presentation/discord/card.dart';
-import 'package:discord_bot/presentation/incidents/incident_card.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 
@@ -30,23 +30,23 @@ Future<List<Choice<String>>> _suggest(AutocompleteContext ctx) async {
 
 Future<List<Incident>> suggestedIncidents({required bool openOnly}) async {
   try {
-    return await ioc.resolve<AutharieApi>().incidents(openOnly: openOnly);
+    return await ioc.resolve<AutharieContract>().incidents(openOnly: openOnly);
   } on AutharieFailure {
     return const [];
   }
 }
 
 Future<IncidentDetail> chosenIncident(String value) async {
-  final api = ioc.resolve<AutharieApi>();
+  final autharie = ioc.resolve<AutharieContract>();
   final trimmed = value.trim();
   if (_number.firstMatch(trimmed)?.group(1) case final number?) {
-    for (final incident in await api.incidents(openOnly: false)) {
+    for (final incident in await autharie.incidents(openOnly: false)) {
       if ('${incident.number}' == number) {
-        return api.incident(incident.id);
+        return autharie.incident(incident.id);
       }
     }
   } else if (_identifier.hasMatch(trimmed)) {
-    return api.incident(trimmed);
+    return autharie.incident(trimmed);
   }
   throw Refused('incident « $value » introuvable');
 }

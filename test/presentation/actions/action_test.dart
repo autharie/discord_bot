@@ -1,9 +1,9 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/messages/action_buttons.dart';
+import 'package:discord_bot/application/messages/card.dart';
+import 'package:discord_bot/application/messages/discord_messages.dart';
 import 'package:discord_bot/domain/offered_action.dart';
 import 'package:discord_bot/presentation/actions/action_provider.dart';
-import 'package:discord_bot/presentation/actions/components/action_buttons.dart';
-import 'package:discord_bot/presentation/discord/card.dart';
-import 'package:discord_bot/presentation/discord/discord_messages.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 import 'package:test/test.dart';
@@ -16,8 +16,8 @@ void main() {
   late Harness harness;
 
   setUp(() async {
-    harness = await Harness.start([ActionProvider.new]);
-    harness.api.addIncident(incident());
+    harness = await Harness.start(providers: [ActionProvider.new]);
+    harness.autharie.addIncident(incident());
   });
 
   Future<void> click(String customId) =>
@@ -26,16 +26,16 @@ void main() {
   test('an action without a form is done for the person who clicked', () async {
     await click('act:incident:i1:incident.take');
 
-    expect(harness.api.performed.single.actor, '501');
+    expect(harness.autharie.performed.single.actor, '501');
     expect(
-      harness.api.performed.single.call,
+      harness.autharie.performed.single.call,
       'POST /platform/incidents/i1/take',
     );
     expect(harness.repliedInPrivate, isTrue);
   });
 
   test('a signal action is read again before it is done', () async {
-    harness.api.signals['s1'] = signal(
+    harness.autharie.signals['s1'] = signal(
       actions: const [
         OfferedAction(
           id: 'signal.mute',
@@ -48,7 +48,10 @@ void main() {
 
     await click('act:signal:s1:signal.mute');
 
-    expect(harness.api.performed.single.call, 'POST /platform/signals/s1/mute');
+    expect(
+      harness.autharie.performed.single.call,
+      'POST /platform/signals/s1/mute',
+    );
   });
 
   test('an action with a form opens its modal', () async {
@@ -57,7 +60,7 @@ void main() {
     final modal = harness.bot.actions.modals.single;
     expect(modal.customId, 'form:incident:i1:incident.resolve');
     expect(modal.title, "Résoudre l'incident");
-    expect(harness.api.performed, isEmpty);
+    expect(harness.autharie.performed, isEmpty);
   });
 
   test('a submitted form sends its values', () async {
@@ -68,31 +71,31 @@ void main() {
       in_: guild,
     );
 
-    expect(harness.api.performed.single.actor, '501');
+    expect(harness.autharie.performed.single.actor, '501');
     expect(
-      harness.api.performed.single.call,
+      harness.autharie.performed.single.call,
       'POST /platform/incidents/i1/resolve',
     );
-    expect(harness.api.performed.single.values, {'summary': 'redémarré'});
+    expect(harness.autharie.performed.single.values, {'summary': 'redémarré'});
   });
 
   test(
     'an unlinked person is told so in private',
     tags: 'spec-oncall-2',
     () async {
-      harness.api.writeFailure = const NotLinked();
+      harness.autharie.writeFailure = const NotLinked();
 
       await click('act:incident:i1:incident.take');
 
       expect(harness.lastReply, contains('Compte non lié'));
       expect(harness.lastReply, contains('/astreinte lier'));
       expect(harness.repliedInPrivate, isTrue);
-      expect(harness.api.performed, isEmpty);
+      expect(harness.autharie.performed, isEmpty);
     },
   );
 
   test('a refusal is shown in private', () async {
-    harness.api.writeFailure = const Refused('déjà résolu');
+    harness.autharie.writeFailure = const Refused('déjà résolu');
 
     await click('act:incident:i1:incident.take');
 
@@ -101,7 +104,7 @@ void main() {
   });
 
   test('an unexpected failure still gets an answer', () async {
-    harness.api.writeFailure = StateError('bug');
+    harness.autharie.writeFailure = StateError('bug');
 
     await click('act:incident:i1:incident.take');
 
@@ -109,16 +112,16 @@ void main() {
   });
 
   test('an action Autharie no longer offers does nothing', () async {
-    harness.api.addIncident(incident(actions: const []));
+    harness.autharie.addIncident(incident(actions: const []));
 
     await click('act:incident:i1:incident.take');
 
     expect(harness.lastReply, "Cette action n'est plus possible.");
-    expect(harness.api.performed, isEmpty);
+    expect(harness.autharie.performed, isEmpty);
   });
 
   test('a slow Autharie is answered before Discord gives up', () async {
-    harness.api.readDelay = const Duration(seconds: 4);
+    harness.autharie.readDelay = const Duration(seconds: 4);
     final watch = Stopwatch()..start();
 
     await click('act:incident:i1:incident.take');
@@ -179,7 +182,7 @@ void main() {
       await clickDirect(inDirectMessage: false);
 
       expect(
-        harness.api.performed.single.call,
+        harness.autharie.performed.single.call,
         'POST /platform/oncall/pages/p1/ack',
       );
       expect(harness.discord.messagesIn(alerts).single.buttons, isEmpty);
@@ -190,13 +193,13 @@ void main() {
 
       await clickDirect(inDirectMessage: true);
 
-      expect(harness.api.performed.single.actor, '501');
+      expect(harness.autharie.performed.single.actor, '501');
       expect(harness.discord.messagesIn(channel).single.buttons, isEmpty);
     });
 
     test('keeps its buttons when it is refused', () async {
       await publishTo(alerts);
-      harness.api.writeFailure = const NotLinked();
+      harness.autharie.writeFailure = const NotLinked();
 
       await clickDirect(inDirectMessage: false);
 

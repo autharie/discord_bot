@@ -1,8 +1,8 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/incidents/incident_card.dart';
 import 'package:discord_bot/domain/actor.dart';
 import 'package:discord_bot/domain/incident.dart';
-import 'package:discord_bot/presentation/discord/private_answer.dart';
-import 'package:discord_bot/presentation/incidents/incident_card.dart';
+import 'package:discord_bot/presentation/shared/private_answer.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 
@@ -14,8 +14,8 @@ final class AddToTimelineCommand implements MessageCommand {
           return MessageBuilder.text("Ce message n'a pas de texte.");
         }
 
-        final api = ioc.resolve<AutharieApi>();
-        final incident = (await api.incidents(openOnly: false))
+        final autharie = ioc.resolve<AutharieContract>();
+        final incident = (await autharie.incidents(openOnly: false))
             .where((known) => known.link?.threadId == message.channelId.value)
             .firstOrNull;
         if (incident == null) {
@@ -25,7 +25,7 @@ final class AddToTimelineCommand implements MessageCommand {
         }
 
         final author = await message.resolveUser();
-        await api.addNote(
+        await autharie.addNote(
           Actor(ctx.user.id.value),
           incident.id,
           message.content,

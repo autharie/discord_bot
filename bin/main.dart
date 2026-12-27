@@ -1,15 +1,17 @@
 import 'dart:async';
 
-import 'package:discord_bot/application/autharie_api.dart';
-import 'package:discord_bot/application/autharie_feed.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/autharie_reactions.dart';
+import 'package:discord_bot/application/incidents/incident_reactions.dart';
+import 'package:discord_bot/application/messages/discord_messages.dart';
+import 'package:discord_bot/application/messages/discord_places.dart';
+import 'package:discord_bot/application/signals/signal_reactions.dart';
+import 'package:discord_bot/infrastructure/autharie/autharie_feed.dart';
+import 'package:discord_bot/infrastructure/autharie/http_autharie.dart';
+import 'package:discord_bot/infrastructure/autharie/service_token.dart';
 import 'package:discord_bot/infrastructure/bot_environment.dart';
-import 'package:discord_bot/infrastructure/http_autharie_api.dart';
-import 'package:discord_bot/infrastructure/service_token.dart';
 import 'package:discord_bot/presentation/actions/action_provider.dart';
-import 'package:discord_bot/presentation/discord/discord_messages.dart';
-import 'package:discord_bot/presentation/discord/discord_places.dart';
 import 'package:discord_bot/presentation/incidents/incident_provider.dart';
-import 'package:discord_bot/presentation/signals/signal_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
@@ -23,7 +25,6 @@ void main() async {
       .validateEnvironmentOf([BotEnvironment.new])
       .registerProvider(AdapterProvider.new)
       .registerProvider(ActionProvider.new)
-      .registerProvider(SignalProvider.new)
       .registerProvider(IncidentProvider.new)
       .build();
 
@@ -40,7 +41,7 @@ final class AdapterProvider extends Provider {
   late final AutharieFeed _feed;
 
   AdapterProvider(Client client) {
-    final api = HttpAutharieApi(
+    final autharie = HttpAutharie(
       _http,
       baseUrl: Uri.parse(_read(BotEnvironment.apiUrl)),
       token: ServiceToken(
@@ -58,19 +59,21 @@ final class AdapterProvider extends Provider {
       onCallRoleId: _read(BotEnvironment.onCallRoleId),
       escalationRoleId: _read(BotEnvironment.escalationRoleId),
     );
-    final messages = DiscordMessages(
-      ioc.resolve<DataStoreContract>(),
-      places.guildId,
+    final discord = ioc.resolve<DataStoreContract>();
+    final messages = DiscordMessages(discord, places.guildId);
+    final reactions = AutharieReactions(
+      SignalReactions(autharie, messages, places),
+      IncidentReactions(autharie, messages, discord, places),
     );
     _feed = AutharieFeed(
-      api,
+      autharie,
+      reactions.react,
       isTemporary: isTemporaryDiscordFailure,
       report: (message, error) => client.logger.error('$message: $error'),
     );
     ioc
-      ..bind<AutharieApi>(() => api)
+      ..bind<AutharieContract>(() => autharie)
       ..bind<AutharieFeed>(() => _feed)
-      ..bind<DiscordPlaces>(() => places)
       ..bind<DiscordMessages>(() => messages);
   }
 

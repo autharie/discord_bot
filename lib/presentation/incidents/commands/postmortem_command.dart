@@ -1,12 +1,14 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'dart:convert';
+
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/incidents/incident_card.dart';
 import 'package:discord_bot/domain/actor.dart';
 import 'package:discord_bot/domain/incident.dart';
-import 'package:discord_bot/presentation/discord/discord_messages.dart';
-import 'package:discord_bot/presentation/discord/private_answer.dart';
-import 'package:discord_bot/presentation/incidents/incident_card.dart';
 import 'package:discord_bot/presentation/incidents/incident_choice.dart';
+import 'package:discord_bot/presentation/shared/private_answer.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
+import 'package:mineral/contracts.dart';
 
 final class PostmortemCommand implements CommandDeclaration {
   Future<void> handle(GuildCommandContext ctx, CommandOptions options) =>
@@ -23,11 +25,14 @@ final class PostmortemCommand implements CommandDeclaration {
     if (threadId == null) {
       return MessageBuilder.text("Cet incident n'a pas de thread.");
     }
-    final draft = await ioc.resolve<AutharieApi>().postmortem(incident.id);
-    await ioc.resolve<DiscordMessages>().sendFile(
+    final draft = await ioc.resolve<AutharieContract>().postmortem(incident.id);
+    final file = MediaItem.fromNetwork('attachment://${draft.filename}')
+      ..bytes = utf8.encode(draft.markdown);
+    await ioc.resolve<DataStoreContract>().message.send<Message>(
+      null,
       threadId,
-      name: draft.filename,
-      content: draft.markdown,
+      MessageBuilder.fromComponents([AttachedFile(file)])
+        ..allowedMentions = const AllowedMentions.none(),
     );
     return MessageBuilder.text('Brouillon posté dans <#$threadId>.');
   }
@@ -41,7 +46,11 @@ final class PostmortemCommand implements CommandDeclaration {
     if (url == null || !url.isScheme('https') || url.host.isEmpty) {
       return MessageBuilder.text('Le lien doit commencer par `https://`.');
     }
-    await ioc.resolve<AutharieApi>().publishPostmortem(actor, incident.id, url);
+    await ioc.resolve<AutharieContract>().publishPostmortem(
+      actor,
+      incident.id,
+      url,
+    );
     return MessageBuilder.text('Post-mortem publié pour ${titleOf(incident)}.');
   }
 

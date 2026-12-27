@@ -1,6 +1,6 @@
+import 'package:discord_bot/application/messages/action_buttons.dart';
+import 'package:discord_bot/application/messages/card.dart';
 import 'package:discord_bot/domain/signal.dart';
-import 'package:discord_bot/presentation/actions/components/action_buttons.dart';
-import 'package:discord_bot/presentation/discord/card.dart';
 import 'package:mineral/api.dart';
 
 MessageBuilder signalCard(Signal signal, {String? mentioned}) {

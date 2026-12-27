@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:discord_bot/application/autharie_api.dart';
-import 'package:discord_bot/application/autharie_feed.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
+import 'package:discord_bot/application/autharie_reactions.dart';
+import 'package:discord_bot/application/incidents/incident_reactions.dart';
+import 'package:discord_bot/application/messages/discord_messages.dart';
+import 'package:discord_bot/application/messages/discord_places.dart';
+import 'package:discord_bot/application/signals/signal_reactions.dart';
 import 'package:discord_bot/domain/autharie_event.dart';
-import 'package:discord_bot/presentation/discord/discord_messages.dart';
-import 'package:discord_bot/presentation/discord/discord_places.dart';
+import 'package:discord_bot/infrastructure/autharie/autharie_feed.dart';
 import 'package:env_guard/env_guard.dart';
 import 'package:http/http.dart' as http;
 import 'package:mineral/api.dart' hide env;
@@ -15,7 +18,7 @@ import 'package:mineral/mineral_testing.dart';
 import 'package:mineral_test/mineral_test.dart' hide ChannelBuilder;
 import 'package:test/test.dart';
 
-import 'fake_autharie_api.dart';
+import 'fake_autharie.dart';
 import 'fake_discord.dart';
 
 const guildId = '100';
@@ -38,41 +41,45 @@ final ana = TestUserBuilder().withId('501').withUsername('ana').build();
 final guild = TestGuildBuilder().withId(guildId).build();
 
 final class Harness {
-  final FakeAutharieApi api;
+  final FakeAutharie autharie;
   final FakeDiscord discord;
   final TestBot bot;
   final AutharieFeed feed;
   final List<Object> reported;
   Future<void>? _following;
 
-  Harness._(this.api, this.discord, this.bot, this.feed, this.reported);
+  Harness._(this.autharie, this.discord, this.bot, this.feed, this.reported);
 
-  static Future<Harness> start(
-    List<Provider Function(Client)> providers, {
-    FakeAutharieApi? api,
+  static Future<Harness> start({
+    List<Provider Function(Client)> providers = const [],
+    FakeAutharie? autharie,
     FakeDiscord? discord,
   }) async {
-    final autharie = api ?? FakeAutharieApi();
+    final control = autharie ?? FakeAutharie();
     final server = discord ?? FakeDiscord();
     final store = _storeOn(server);
     final bot = await TestBot.create();
     final reported = <Object>[];
+    final messages = DiscordMessages(store, guildId);
     final feed = AutharieFeed(
-      autharie,
+      control,
+      AutharieReactions(
+        SignalReactions(control, messages, places),
+        IncidentReactions(control, messages, store, places),
+      ).react,
       isTemporary: isTemporaryDiscordFailure,
       report: (_, error) => reported.add(error),
       pause: (_) => Future<void>.delayed(Duration.zero),
     );
     ioc
-      ..bind<AutharieApi>(() => autharie)
-      ..bind<AutharieFeed>(() => feed)
-      ..bind<DiscordPlaces>(() => places)
-      ..bind<DiscordMessages>(() => DiscordMessages(store, guildId));
+      ..bind<AutharieContract>(() => control)
+      ..bind<DataStoreContract>(() => store)
+      ..bind<DiscordMessages>(() => messages);
     for (final provider in providers) {
       provider(bot.client);
     }
 
-    final harness = Harness._(autharie, server, bot, feed, reported);
+    final harness = Harness._(control, server, bot, feed, reported);
     addTearDown(harness.stop);
     return harness;
   }
@@ -98,9 +105,9 @@ final class Harness {
   }
 
   Future<void> deliver(List<AutharieEvent> events) async {
-    api.feed.addAll(events);
+    autharie.feed.addAll(events);
     _following ??= feed.follow();
-    await until(() => api.confirmed.contains(api.feed.last.sequence));
+    await until(() => autharie.confirmed.contains(autharie.feed.last.sequence));
   }
 
   Future<void> until(bool Function() done) async {

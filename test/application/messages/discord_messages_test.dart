@@ -1,5 +1,5 @@
-import 'package:discord_bot/presentation/discord/card.dart';
-import 'package:discord_bot/presentation/discord/discord_messages.dart';
+import 'package:discord_bot/application/messages/card.dart';
+import 'package:discord_bot/application/messages/discord_messages.dart';
 import 'package:mineral/api.dart';
 import 'package:mineral/container.dart';
 import 'package:test/test.dart';
@@ -11,7 +11,7 @@ void main() {
   late DiscordMessages messages;
 
   setUp(() async {
-    harness = await Harness.start([]);
+    harness = await Harness.start();
     messages = ioc.resolve<DiscordMessages>();
   });
 

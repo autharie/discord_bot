@@ -1,7 +1,7 @@
+import 'package:discord_bot/application/messages/action_buttons.dart';
+import 'package:discord_bot/application/messages/card.dart';
+import 'package:discord_bot/application/people.dart';
 import 'package:discord_bot/domain/incident.dart';
-import 'package:discord_bot/presentation/actions/components/action_buttons.dart';
-import 'package:discord_bot/presentation/discord/card.dart';
-import 'package:discord_bot/presentation/discord/people.dart';
 import 'package:mineral/api.dart';
 
 const _longestQuote = 900;

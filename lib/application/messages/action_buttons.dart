@@ -1,5 +1,5 @@
+import 'package:discord_bot/application/messages/card.dart';
 import 'package:discord_bot/domain/offered_action.dart';
-import 'package:discord_bot/presentation/discord/card.dart';
 import 'package:mineral/api.dart';
 
 enum ActedKind { incident, signal }

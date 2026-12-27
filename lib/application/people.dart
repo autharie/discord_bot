@@ -1,14 +1,14 @@
-import 'package:discord_bot/application/autharie_api.dart';
+import 'package:discord_bot/application/autharie_contract.dart';
 
 final class People {
   final Map<String, String> _discordIds;
 
   const People._(this._discordIds);
 
-  static Future<People> read(AutharieApi api) async {
+  static Future<People> read(AutharieContract autharie) async {
     try {
       return People._({
-        for (final person in await api.rotation())
+        for (final person in await autharie.rotation())
           person.subject: ?person.discordUserId,
       });
     } on Refused {
