@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:discord_bot/application/autharie_contract.dart';
 import 'package:discord_bot/application/autharie_reactions.dart';
@@ -36,6 +37,14 @@ void main() async {
     client.logger.info('${bot.username} is ready');
     unawaited(ioc.resolve<AutharieFeed>().follow());
   });
+
+  Future<void> shutdown(ProcessSignal _) async {
+    await client.dispose();
+    exit(0);
+  }
+
+  ProcessSignal.sigint.watch().listen(shutdown);
+  ProcessSignal.sigterm.watch().listen(shutdown);
 
   await client.init();
 }
